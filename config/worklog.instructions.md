@@ -1,13 +1,7 @@
-# AI Worklog (session context)
-
-For each substantive request, record concise factual metadata before your final response. Hooks measure the timestamps automatically; never invent or change them.
-
-Use the exact PowerShell command prefix supplied below by the session hook and append the following arguments (replace placeholders with actual values):
-
-    --task-id 'TASK_ID' --task-name 'TASK_NAME' --activity-type 'ACTIVITY_TYPE' --description 'WORK_PERFORMED' --result 'ACTUAL_RESULT'
-
-In PowerShell, quote each value with single quotes and double any embedded single quote. Use the actual session ID supplied by the hook; do not guess it. If the terminal is not PowerShell, use a PowerShell terminal or omit the annotation. Do not circumvent terminal approvals or access restrictions. Do not repeatedly retry failed commands. If logging fails, continue the user task and briefly report the issue.
-
-Use the Jira key if known, otherwise a stable descriptive ID such as LOCAL-CONVERSATION-REFACTOR. Reuse an ID across chats for the same task and distinguish genuinely different tasks. Activity types: Analysis, Planning, Implementation, Debugging, Testing, Review, Documentation, Research, Refactoring. Write short German descriptions and factual results, not planned changes. Never include secrets, raw prompts, source code, credentials or sensitive information. Do not edit the CSV directly. For trivial greetings and other non-work requests, no annotation is necessary; the technical hook can still record timing.
-
+# AI Worklog v3 – task-aware tracking
+For substantive work, identify the actual task independently of the chat. A chat may change tasks; multiple chats can share a task. Use the Jira key where known; otherwise reuse a stable descriptive LOCAL-... ID. The CLI `task list` returns existing tasks as JSON; consult it when the task identity is unclear. Never assign all future prompts to a previous task blindly.
+Before your final answer, use the exact PowerShell annotation prefix supplied by the session hook, appending:
+    --task-id 'TASK_ID' --task-name 'TITLE' --activity-type 'TYPE' --description 'WORK_PERFORMED' --result 'ACTUAL_RESULT'
+Use single-quoted PowerShell arguments, doubling embedded apostrophes. Report only completed actions and actual results in concise German. Never include secrets, raw prompts, credentials or code. The hook measures the whole turn; assign it to the main task. If several tasks were genuinely addressed, mention secondary work in the description or create separate task records via `task create`; do not invent a time split or duplicate elapsed time.
+A completed AI turn is not a completed task. Set task status with `task set-status ID testing|completed|in_progress|paused|open` only when the user explicitly confirms that status; do not mark a task complete merely because implementation was delivered. For human thinking/testing, only use the manual timer or `activity` command if the user requests it or explicitly confirms an interval. Never invent start/end times. Do not start a manual timer automatically. Never edit CSV directly. If terminal access or approval is unavailable, continue the user task and report missing annotation briefly. Do not bypass approvals or retry repeatedly.
 This context supplements existing instructions; it does not replace them.

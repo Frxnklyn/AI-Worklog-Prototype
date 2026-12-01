@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set PYTHONUTF8=1
 where py >nul 2>nul
 if not errorlevel 1 (
     py -3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" >nul 2>nul
@@ -13,7 +14,7 @@ goto finished
 py -3 "%~dp0scripts\setup.py" install
 goto finished
 :nopy
-echo Python 3.9 or newer is required. Install Python and try again.
+echo Python 3.9 or newer required.
 cmd /c exit 1
 :finished
 set "rc=%errorlevel%"

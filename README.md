@@ -1,44 +1,87 @@
-# AI Worklog – Portable Starter for VS Code (Windows)
+# AI Worklog v3 – Task & Time Tracking
 
-## Voraussetzungen
+Ein portables lokales Windows-Werkzeug für den GitHub-Copilot-Harness in VS Code. Python 3.9+ (keine externen Bibliotheken), keine Administratorrechte. Keine VS-Code-Extension enthalten. Die CLI ist als Basis für eine solche Extension gedacht.
 
-- Windows, Python 3.9+ (mit `py` oder `python` erreichbar).
-- Aktuelles VS Code mit lokalem GitHub Copilot Agent und Session Target Copilot. Hooks sind laut VS-Code-Dokumentation Preview; Organisationsrichtlinien können sie deaktivieren.
-- Keine Administratorrechte erforderlich. Nicht für WSL, Remote, Container oder Cloud-Sessions konfiguriert.
+## Installation / Update von v1/v2
 
-## Installation
+1. Laufende Copilot-Aufträge beenden. Vorhandenes Worklog-Datenverzeichnis vorsichtshalber sichern.
+2. ZIP vollständig an einem beliebigen dauerhaften lokalen Ort entpacken. Empfehlung: neuer eigener Ordner (z.B. `%LOCALAPPDATA%\AI-Worklog-v3`), damit lokal angepasste Programmdateien wie ein eigener HTML-Generator unangetastet bleiben.
+3. `install.cmd` starten. Die vorhandene, eindeutig als portable Worklog-Konfiguration erkannte Datei `ai-worklog-portable.json` wird aktualisiert. Andere Hooks und Copilot-Instructions werden nicht bearbeitet. Es wird keine zweite Worklog-Registrierung angelegt. Eine nicht erkannte gleichnamige Datei oder eine alte `worklog.json` stoppt die Installation; manuell prüfen.
+4. Neue lokale Copilot-Session mit Session Target **Copilot** starten (nicht Cloud/Legacy Local/anderer Harness). Hook-Liste über `/hooks` bzw. Agent Customizations prüfen. Eine Testaufgabe abschicken.
+5. `status.cmd` zeigt Status und Logs, `report.cmd` erstellt und öffnet den aktuellen HTML-Bericht. Für ein bestimmtes Datum im Terminal `report.cmd 2026-12-01` verwenden.
 
-1. ZIP an einem beliebigen dauerhaften lokalen Ort vollständig entpacken (auch Pfade mit Leerzeichen).
-2. `install.cmd` ausführen. Es wird nur die Datei `%USERPROFILE%\.copilot\hooks\ai-worklog-portable.json` (bzw. `$COPILOT_HOME\hooks\...`) registriert. Die absoluten Pfade werden automatisch ermittelt. Es werden keine Copilot-Instructions oder anderen Hooks verändert.
-3. Einen neuen Copilot-Chat starten und `/hooks` bzw. den Agent Customizations Editor prüfen (User Hooks, Copilot-Harness). Falls nötig VS Code neu laden.
-4. Einen Testauftrag z. B. „Analysiere die README für TEST-123“ durchführen. Terminalfreigaben ggf. normal erteilen; keine globalen Freigaben nötig.
-5. `%USERPROFILE%\AI-Worklog\daily\YYYY-MM-DD.csv` prüfen; `summary.cmd` starten. Ein Datum kann aus dem Terminal übergeben werden: `summary.cmd 2026-12-01`.
+`install.cmd` führt einen isolierten Selbsttest aus und importiert Aufgaben aus vorhandenen Tages-CSV-Dateien. Der Import ist wiederholbar; vorhandene Tages-CSV-Dateien werden dabei nicht verändert. Historische Start-/Endzeiten werden nicht rückwirkend erfunden; der erste/letzte dokumentierte Zeitpunkt ist die einzige Grundlage. Ein alter abgeschlossener KI-Auftrag bedeutet nicht, dass die Aufgabe fachlich abgeschlossen ist. Die Migration erkennt das ursprüngliche semikolongetrennte Worklog-Schema mit `task_id`, `start_time`, `end_time` usw.; ein abweichendes lokales Format muss geprüft werden.
 
-Die separate Datei `config/worklog.instructions.md` wird über den SessionStart-Hook als zusätzlicher Kontext geladen. Keine Änderung an bestehenden globalen oder Projekt-Instructions. Änderungen an dieser Datei gelten für neu gestartete bzw. wiederaufgenommene Sessions, wenn der Hook ausgelöst wird.
+`uninstall.cmd` entfernt ausschließlich die eigene erkannte globale Hook-Datei. Daten bleiben erhalten. Bei einem verschobenen Programmordner erneut `install.cmd` ausführen. Alte Installationen nicht parallel registrieren. Die separate `config/worklog.instructions.md` wird beim SessionStart als Kontext geladen, ohne bestehende Instructions zu bearbeiten.
 
-## Speicherort
+## Dateien und Datenmodell
 
-Die CSV-Dateien (UTF-8 BOM, Semikolon), Sessionzustände und Sperrdatei liegen immer unter `%USERPROFILE%\AI-Worklog`, unabhängig vom Installations- und Projektordner. Die Daten bleiben auch nach Deinstallation erhalten. Alle Projekte desselben lokalen Benutzers teilen den Speicherort. Für andere Rechner/Benutzer gibt es keine automatische Synchronisierung.
+Programmdateien (frei wählbarer Pfad):
 
-## Update, Verschieben, Deinstallation
+```
+AI-Worklog/
+  install.cmd / uninstall.cmd / status.cmd / test.cmd
+  report.cmd / task.cmd / activity.cmd
+  config/worklog.instructions.md
+  scripts/worklog.py / report.py / setup.py
+  tests/smoke.py
+  CLI.md
+```
 
-- Nach Verschieben des entpackten Ordners `install.cmd` am neuen Ort erneut ausführen, bevor neue Chats starten. Die Registrierung wird aktualisiert; Daten bleiben bestehen. Keine laufenden Chats währenddessen.
-- `uninstall.cmd` entfernt nur den erkennbar eigenen globalen Hook. Danach neue Chats starten. Der entpackte Programmordner kann anschließend gelöscht werden. Daten separat bei Bedarf löschen.
-- Falls die alte Starter-Datei `worklog.json` vorhanden ist, bricht der Installer vorsichtshalber ab. Alte Hooks und ggf. alte Worklog-Instructions manuell prüfen und deaktivieren; keine fremden Dateien werden automatisch bearbeitet. Auch andere manuell eingerichtete Worklog-Hooks auf Duplikate prüfen.
-- Eine Installation pro Benutzer bzw. COPILOT_HOME. Eine erneute Registrierung ersetzt nur die eigene Hook-Datei.
+Nutzdaten (standardmäßig `%USERPROFILE%\AI-Worklog`):
 
-## Grenzen
+```
+AI-Worklog/
+  tasks.csv                  Aufgabenstamm, über mehrere Tage
+  daily/YYYY-MM-DD.csv       bisheriges Format: ein KI-Auftrag pro Zeile/Tag
+  worktime/YYYY-MM-DD.csv    manuelle Timer und bestätigte Zeitintervalle
+  manual-active.json         optional laufender manueller Timer
+  sessions/*.json            technischer Zustand der Chat-Aufträge
+  reports/YYYY-MM-DD.html    erzeugte Tagesberichte
+  logs/YYYY-MM-DD.log        technische Ereignisse
+  settings.json              optional, z.B. {"gap_minutes": 10}
+  .worklog.lock              gemeinsame Schreibsperre
+```
 
-Die Hooks messen Zeit zwischen Prompt und AgentStop, nicht tatsächliche menschliche Arbeitszeit. Bei Abbrüchen können Einträge unvollständig bleiben. Die KI ergänzt Metadaten über einen normalen Terminalaufruf; das ist nicht garantiert. Ohne Metadaten bleibt die technisch erfasste Dauer bestehen. Überlappungen werden für die gesamte Tagesdauer vereinigt; einzelne Task-Summen können sich überschneiden. CSV bei paralleler Nutzung nicht in Excel offen halten, falls Excel das Schreiben sperrt. Die Daten können interne Projektnamen und Tätigkeitsbeschreibungen enthalten; lokal schützen und Firmenrichtlinien beachten. Keine Rohprompts werden gespeichert.
+Alle CSV-Dateien verwenden Semikolon und UTF-8 BOM. Aufgaben haben einen stabilen `task_id` (Jira-Key oder LOCAL-ID), Titel, Beschreibung, Projekt, Status, Erfassungsdatum, ersten/letzten Bearbeitungszeitpunkt, explizites Abschlussdatum, optionalen Parent-Task und letztes Ergebnis. Eine Session kann nacheinander mehrere Aufgaben bearbeiten; verschiedene Sessions können dieselbe Aufgabe bearbeiten. Pro KI-Auftrag wird zunächst nur eine Hauptaufgabe zeitlich erfasst. Eine automatische Aufteilung eines einzelnen Prompts in mehrere fachliche Zeitintervalle ist nicht zuverlässig möglich und daher nicht implementiert. Ohne Annotation/erkennbaren Jira-Key wird eine eigene UNASSIGNED-ID vergeben statt eine alte Aufgabe zu erraten.
+
+## Nutzung im Terminal
+
+Im entpackten Programmordner (PowerShell):
+
+```powershell
+.\task.cmd list
+.\task.cmd create LOCAL-TEST --title "Implementierung testen" --project GenAI
+.\task.cmd start LOCAL-TEST --kind THINKING
+.\task.cmd switch LOCAL-TEST --kind TESTING --description "Manuelle Tests"
+.\task.cmd pause
+.\task.cmd resume LOCAL-TEST --kind TESTING
+.\task.cmd complete LOCAL-TEST
+.\report.cmd
+```
+
+Der Timer läuft auch ohne KI; vor einer Pause oder Feierabend anhalten. Nur ein manueller Timer pro Benutzer ist gleichzeitig aktiv. Ein laufender Timer wird im Bericht angezeigt, aber erst nach Pause/Abschluss in die Bilanz eingerechnet. `task switch` beendet den alten Timer und startet den neuen. `task complete ID` ist ein expliziter fachlicher Abschluss. `task set-status ID testing` setzt den Status separat.
+
+Nachträglich bestätigte Zeiten (Datum/Zeit an tatsächliche Arbeit anpassen):
+
+```powershell
+.\activity.cmd LOCAL-TEST --start-time "2026-12-01T10:00:00+01:00" --end-time "2026-12-01T10:15:00+01:00" --kind TESTING --description "Manuell getestet"
+```
+
+Keine zukünftigen oder negativen Intervalle. Die CLI kann zusätzlich direkt aus einer Extension gestartet werden; siehe `CLI.md`.
+
+## Bericht und Zeiterfassung
+
+- Blaue Zeitintervalle: KI-Auftragslaufzeit (Prompt bis AgentStop, nicht reine Modellrechenzeit).
+- Grüne Intervalle: manuell bestätigt.
+- Ocker: unbestätigte Zwischenzeit, nur geschätzt. Standard maximal 10 Minuten zwischen unmittelbar aufeinanderfolgenden KI-Aufträgen derselben Aufgabe, sofern kein anderes dokumentiertes Intervall in der Lücke liegt. Wird ein manueller Timer geführt, werden betroffene spätere Lücken vorsichtshalber nicht geschätzt. Schätzungen werden beim Bericht berechnet, nicht als Fakten gespeichert.
+- Tagesbilanz ohne doppelte Zeit bei parallelen Aufgaben; Summe pro Aufgabe kann sich zwischen Aufgaben überschneiden. Zeitarten können sich ebenfalls überschneiden (z.B. manuell testen während KI läuft). Gesamtzeit wird als Vereinigungsmenge berechnet.
+- HTML zeigt den gesamten Tag, einen Zoom auf den belegten Zeitraum, Start/Ende je Aufgabe und Aktivität, den aktuellen tagesübergreifenden Aufgabenstatus und unvollständige Einträge. Keine unbekannte Zeit wird als Arbeitszeit ausgegeben.
+- `report.cmd --gap-minutes 0` deaktiviert Schätzungen für einen Bericht; persistent `settings.json` im Datenverzeichnis mit `{"gap_minutes":0}` anlegen.
+- Der Tagesbericht ist ein statischer Snapshot. Zum Aktualisieren erneut `report.cmd` ausführen.
+
+## Grenzen / Datenschutz / Betrieb
+
+Die Skripte wurden in einer isolierten Linux-Testumgebung mit simulierten Copilot-Ereignissen geprüft. Windows-Batchdateien, echte PowerShell-Aufrufe und die Live-Ausführung von Copilot-Hooks sind noch nicht getestet. Organisationsrichtlinien können Hooks/Terminalzugriff einschränken. Der Agent kann eine Annotation vergessen; es bleibt dann eine technische Aktivität ohne fachliche Beschreibung. Unterbrochene Aufträge können unvollständig bleiben. Denken, Lesen und manuelles Testen werden nicht ohne Benutzereingabe als gesicherte Arbeitszeit erfasst. Bei geöffnetem Excel kann die CSV gesperrt sein. Die Dateisperre schützt kooperierende Worklog-Prozesse auf dem lokalen Rechner; keine Datenbanktransaktion über mehrere Dateien, keine automatische Wiederherstellung nach jedem Prozessabbruch, keine Mehrrechner-Synchronisation. CSV-Dateien nicht parallel manuell bearbeiten. Logs und CSV enthalten interne Metadaten; lokale Firmenrichtlinien beachten. Rohprompts werden nicht gespeichert, aus ihnen wird ggf. ein Jira-Key extrahiert. Keine externe Übertragung, keine zusätzlichen KI-APIs.
 
 Quellen: https://code.visualstudio.com/docs/agent-customization/hooks und https://docs.github.com/en/copilot/reference/hooks-reference
-
-## Version 2 – Diagnose und Status
-
-- Update: laufende Copilot-Aufträge beenden, Paket vollständig in den bisherigen Programmordner entpacken (Programmdateien ersetzen), `install.cmd` erneut ausführen. Bestehende Tagesdaten und andere Copilot-Konfiguration bleiben erhalten.
-- Der Installer zeigt Python-Version, Pfade, Schreibrechte, erkannte Dateien, registrierte Events und einen isolierten Selbsttest. Der Selbsttest verwendet ein temporäres Benutzerverzeichnis und erzeugt keine echten Zeiteinträge.
-- `status.cmd` zeigt, ob die Registrierung zum aktuellen Programmordner/Python passt, die letzten 25 Zeilen des neuesten Runtime-Logs und die neueste CSV. Es führt zusätzlich den isolierten Selbsttest aus.
-- Runtime-Logs liegen unter `%USERPROFILE%\AI-Worklog\logs\YYYY-MM-DD.log` (JSON Lines). Sie enthalten Ereignisnamen, Zeitstempel, gekürzte Session-Hashes, technische Aktivitäts-IDs, Dauer und Fehlerklassen, aber keine Rohprompts, Code, Beschreibungen oder Ergebnisse. Die Logs werden nicht automatisch gelöscht.
-- `instructions_loaded` bedeutet, dass das Skript die Instructions erfolgreich ausgegeben hat, nicht dass das Modell sie befolgt hat. `metadata_present: false` bedeutet, dass keine Beschreibung gespeichert wurde.
-- Für den Live-Test in VS Code einen neuen Chat mit Session Target **Copilot** (nicht Legacy Local, Claude, Codex oder Cloud) starten, `/hooks` prüfen, einen harmlosen Testauftrag abschicken, dessen Abschluss abwarten und dann `status.cmd` ausführen. Ein angezeigter Hook allein beweist noch keine Ausführung. Wenn kein Runtime-Log erscheint, Hook-Quelle, Berechtigungen, Runtime und eventuelle VS-Code-Fehler prüfen.
-- Wenn ein Hook-Prozess gar nicht gestartet werden kann (z. B. Python fehlt), kann er selbst kein Runtime-Log schreiben. Der Installer testet die Skripte direkt, nicht die tatsächliche Ausführung durch Copilot oder PowerShell.
