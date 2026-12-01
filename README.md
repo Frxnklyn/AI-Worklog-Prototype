@@ -45,6 +45,8 @@ AI-Worklog/
 
 Alle CSV-Dateien verwenden Semikolon und UTF-8 BOM. Aufgaben haben einen stabilen `task_id` (Jira-Key oder LOCAL-ID), Titel, Beschreibung, Projekt, Status, Erfassungsdatum, ersten/letzten Bearbeitungszeitpunkt, explizites Abschlussdatum, optionalen Parent-Task und letztes Ergebnis. Eine Session kann nacheinander mehrere Aufgaben bearbeiten; verschiedene Sessions können dieselbe Aufgabe bearbeiten. Pro KI-Auftrag wird zunächst nur eine Hauptaufgabe zeitlich erfasst. Eine automatische Aufteilung eines einzelnen Prompts in mehrere fachliche Zeitintervalle ist nicht zuverlässig möglich und daher nicht implementiert. Ohne Annotation/erkennbaren Jira-Key wird eine eigene UNASSIGNED-ID vergeben statt eine alte Aufgabe zu erraten.
 
+Der Agent soll auch kurze Rückfragen annotieren und der passenden Aufgabe zuordnen. Eine Aufgabe gilt erst bei klarer Abnahme durch den Nutzer als abgeschlossen, nicht schon nach der Lieferung. Wenn die Arbeit an derselben Aufgabe tatsächlich weitergeht, wird ihre ID wieder auf „In Bearbeitung“ gesetzt; reine Rückfragen ändern den Abschluss nicht.
+
 ## Nutzung im Terminal
 
 Im entpackten Programmordner (PowerShell):
