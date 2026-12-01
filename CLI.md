@@ -8,7 +8,7 @@ Version 3 prototype. Python 3.9+. No local server needed. Invoke scripts directl
 
 `python scripts/worklog.py task status` -> JSON object `{"active":null,"tasks":3}` or `active` with `interval_id`, `task_id`, `start` (Unix seconds), `activity_type`, `description`.
 
-`python scripts/worklog.py task create ID --title TITLE [--project PROJECT] [--description TEXT] [--parent ID]` -> JSON task; idempotently creates/fills missing metadata. Does not overwrite an existing descriptive title.
+`python scripts/worklog.py task create ID --title TITLE [--project PROJECT] [--description TEXT] [--parent ID] [--booking-text TEXT] [--booking-task VALUE]` -> JSON task; creates the task or fills missing metadata without overwriting an existing descriptive title. The optional booking flags set or update the per-task `booking_text` and `booking_task` fields; omitted flags leave existing values unchanged, and an explicit empty value clears the corresponding field. Legacy tasks return empty strings for missing booking fields. The HTML report shows both in the task registry.
 
 `python scripts/worklog.py task start|switch|resume ID [--kind KIND] [--description TEXT] [--title TITLE] [--project PROJECT]` -> JSON with `active`. Same task/kind already active is idempotent. Switch closes current timer, starts a new one; start/resume refuses a different active timer. One manual timer globally.
 

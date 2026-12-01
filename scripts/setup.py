@@ -49,7 +49,7 @@ def main():
         print('Data retained:',w.ROOT); return
     if (path.parent/'worklog.json').exists(): raise SystemExit('Legacy worklog.json found: disable manually to prevent duplicate logging. No changes made.')
     print('=== AI Worklog v3 installation ==='); print('[OK] Python:',sys.executable,sys.version.split()[0]); print('Package:',w.PACKAGE); print('Data:',w.ROOT)
-    for rel in ('scripts/worklog.py','scripts/report.py','config/worklog.instructions.md','tests/smoke.py'):
+    for rel in ('scripts/worklog.py','scripts/report.py','config/worklog.instructions.md','config/worklog.tasks.instructions.md','tests/smoke.py'):
         if not (w.PACKAGE/rel).is_file(): raise SystemExit('Missing '+rel)
         print('[OK] Found:',rel)
     test()

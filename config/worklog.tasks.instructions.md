@@ -1,0 +1,6 @@
+# Worklog task creation
+
+- Check `task list` when the match is unclear. Reuse an existing task only if its goal matches the current work. Use a known Jira key or a stable, descriptive `LOCAL-...` ID for a new task. Never choose an `UNASSIGNED`, `Undefined`, or other placeholder ID or title.
+- Give each task a short, specific title naming the action and its subject, even for brief work. Keep the title separate from the activity description for the current turn.
+- Register a new task with `task create ID --title TITLE --description DESCRIPTION` before annotating it. Describe the goal and expected outcome in one or two sentences. Add `--project PROJECT` when known and `--parent ID` only for a genuine subtask. If an existing task lacks a description, use `task create` to fill it without replacing its existing description.
+- If supplied, use the local task mappings from `Docs/worklog.rules.md` to match known tasks and set `--booking-task VALUE` (booking destination) and `--booking-text TEXT` (short booking description). Only pass the booking flags if a matching rule specifies the corresponding value. Leave unspecified fields empty on new tasks and unchanged on existing tasks. Never guess booking values or copy local rules wholesale into activity notes or results.

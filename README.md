@@ -12,7 +12,11 @@ Ein portables lokales Windows-Werkzeug für den GitHub-Copilot-Harness in VS Cod
 
 `install.cmd` führt einen isolierten Selbsttest aus und importiert Aufgaben aus vorhandenen Tages-CSV-Dateien. Der Import ist wiederholbar; vorhandene Tages-CSV-Dateien werden dabei nicht verändert. Historische Start-/Endzeiten werden nicht rückwirkend erfunden; der erste/letzte dokumentierte Zeitpunkt ist die einzige Grundlage. Ein alter abgeschlossener KI-Auftrag bedeutet nicht, dass die Aufgabe fachlich abgeschlossen ist. Die Migration erkennt das ursprüngliche semikolongetrennte Worklog-Schema mit `task_id`, `start_time`, `end_time` usw.; ein abweichendes lokales Format muss geprüft werden.
 
-`uninstall.cmd` entfernt ausschließlich die eigene erkannte globale Hook-Datei. Daten bleiben erhalten. Bei einem verschobenen Programmordner erneut `install.cmd` ausführen. Alte Installationen nicht parallel registrieren. Die separate `config/worklog.instructions.md` wird beim SessionStart als Kontext geladen, ohne bestehende Instructions zu bearbeiten.
+`uninstall.cmd` entfernt ausschließlich die eigene erkannte globale Hook-Datei. Daten bleiben erhalten. Bei einem verschobenen Programmordner erneut `install.cmd` ausführen. Alte Installationen nicht parallel registrieren. Beim SessionStart lädt der Hook `config/worklog.instructions.md` und `config/worklog.tasks.instructions.md`, ohne bestehende Instructions zu bearbeiten.
+
+### Eigene Aufgaben- und Buchungsregeln
+
+Optional `Docs/worklog.rules.md` im Programmordner anlegen. Dort können Nutzer bekannte Aufgaben und ihre Zuordnung pflegen, z. B. „Bei Änderungen am Worklog-Bericht: Buchungsaufgabe `INTERN-42`, Buchungstext `Worklog-Bericht pflegen`“. Die Datei wird in einer neuen Copilot-Session als Kontext geladen; deshalb keine Geheimnisse oder vertraulichen Inhalte eintragen. Git übernimmt aus `Docs` nur den Platzhalter `.gitkeep`. Beim manuellen Übertragen als Ordner oder ZIP `Docs` mitnehmen; eine persönliche Regeldatei nur bei Bedarf separat zur eigenen Installation übertragen.
 
 ## Dateien und Datenmodell
 
@@ -22,7 +26,8 @@ Programmdateien (frei wählbarer Pfad):
 AI-Worklog/
   install.cmd / uninstall.cmd / status.cmd / test.cmd
   report.cmd / task.cmd / activity.cmd
-  config/worklog.instructions.md
+  config/worklog.instructions.md / worklog.tasks.instructions.md
+  Docs/                         optionale lokale Regeldatei
   scripts/worklog.py / report.py / setup.py
   tests/smoke.py
   CLI.md
@@ -43,7 +48,7 @@ AI-Worklog/
   .worklog.lock              gemeinsame Schreibsperre
 ```
 
-Alle CSV-Dateien verwenden Semikolon und UTF-8 BOM. Aufgaben haben einen stabilen `task_id` (Jira-Key oder LOCAL-ID), Titel, Beschreibung, Projekt, Status, Erfassungsdatum, ersten/letzten Bearbeitungszeitpunkt, explizites Abschlussdatum, optionalen Parent-Task und letztes Ergebnis. Eine Session kann nacheinander mehrere Aufgaben bearbeiten; verschiedene Sessions können dieselbe Aufgabe bearbeiten. Pro KI-Auftrag wird zunächst nur eine Hauptaufgabe zeitlich erfasst. Eine automatische Aufteilung eines einzelnen Prompts in mehrere fachliche Zeitintervalle ist nicht zuverlässig möglich und daher nicht implementiert. Ohne Annotation/erkennbaren Jira-Key wird eine eigene UNASSIGNED-ID vergeben statt eine alte Aufgabe zu erraten.
+Alle CSV-Dateien verwenden Semikolon und UTF-8 BOM. Aufgaben haben einen stabilen `task_id` (Jira-Key oder LOCAL-ID), Titel, Beschreibung, Projekt, Status, Erfassungsdatum, ersten/letzten Bearbeitungszeitpunkt, explizites Abschlussdatum, optionalen Parent-Task und letztes Ergebnis. Buchungstext und Buchungsaufgabe sind optionale Felder im Aufgabenstamm und stehen im Bericht unter „Alle Aufgaben“. Wenn keine lokale Zuordnung vorliegt, bleiben sie leer. Eine Session kann nacheinander mehrere Aufgaben bearbeiten; verschiedene Sessions können dieselbe Aufgabe bearbeiten. Pro KI-Auftrag wird zunächst nur eine Hauptaufgabe zeitlich erfasst. Eine automatische Aufteilung eines einzelnen Prompts in mehrere fachliche Zeitintervalle ist nicht zuverlässig möglich und daher nicht implementiert. Ohne Annotation und ohne erkennbaren Jira-Key erhält die neue Aufzeichnung eine eigene lokale ID mit dem Kurztitel „KI-Auftrag: Projektname“ (ohne Projektname: „KI-Auftrag“). Der Rohprompt wird nicht als Titel gespeichert.
 
 Der Agent soll auch kurze Rückfragen annotieren und der passenden Aufgabe zuordnen. Eine Aufgabe gilt erst bei klarer Abnahme durch den Nutzer als abgeschlossen, nicht schon nach der Lieferung. Wenn die Arbeit an derselben Aufgabe tatsächlich weitergeht, wird ihre ID wieder auf „In Bearbeitung“ gesetzt; reine Rückfragen ändern den Abschluss nicht.
 

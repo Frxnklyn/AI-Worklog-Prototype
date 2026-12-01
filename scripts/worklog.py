@@ -18,7 +18,7 @@ DAILY, WORKTIME, SESSIONS, LOGS, REPORTS = (ROOT / p for p in ('daily','worktime
 TASKS = ROOT / 'tasks.csv'
 MANUAL = ROOT / 'manual-active.json'
 ACT_FIELDS = ['activity_id','task_id','task_name','project','start_time','end_time','duration_seconds','activity_type','description','result','status','session_id','ide']
-TASK_FIELDS = ['task_id','title','description','project','ticket_id','status','created_at','started_at','last_activity_at','completed_at','parent_task_id','result_summary']
+TASK_FIELDS = ['task_id','title','description','project','ticket_id','status','created_at','started_at','last_activity_at','completed_at','parent_task_id','result_summary','booking_text','booking_task']
 WORK_FIELDS = ['interval_id','task_id','start_time','end_time','duration_seconds','activity_type','description','source','status']
 STATUSES = ('open','in_progress','testing','paused','completed')
 KINDS = ('THINKING','REVIEW','MANUAL_CODING','TESTING','RESEARCH','OTHER')
@@ -96,7 +96,7 @@ def log(event, sid=None, **details):
     except Exception: print('Diagnostic log unavailable',file=sys.stderr)
 
 def session_path(sid): return SESSIONS/(hashlib.sha256(sid.encode()).hexdigest()+'.json')
-def task_rows(): return {r['task_id'].upper():r for r in read_csv(TASKS) if r.get('task_id')}
+def task_rows(): return {r['task_id'].upper():{'booking_text':'','booking_task':'',**r} for r in read_csv(TASKS) if r.get('task_id')}
 def put_tasks(tasks): write_csv(TASKS,TASK_FIELDS,tasks.values())
 
 def ensure_task(tasks,key,title='',project='',description='',at=None,parent=''):
@@ -151,14 +151,25 @@ def hook(action):
         p=session_path(sid); state=load_json(p)
         if action=='session':
             instructions=(PACKAGE/'config'/'worklog.instructions.md').read_text(encoding='utf-8')
+            instructions+='\n\n'+(PACKAGE/'config'/'worklog.tasks.instructions.md').read_text(encoding='utf-8')
+            rules=PACKAGE/'Docs'/'worklog.rules.md'
+            try: local_rules=rules.read_text(encoding='utf-8-sig')
+            except FileNotFoundError: pass
+            else: instructions+='\n\n# Local Worklog task mappings\n'+local_rules
             prefix='& '+quote_ps(sys.executable)+' '+quote_ps(Path(__file__).resolve())
             context=instructions+'\nSession ID: '+sid+'\nPowerShell CLI prefix: '+prefix+'\nAnnotation prefix: '+prefix+' annotate --session-id '+quote_ps(sid)
             print(json.dumps({'additionalContext':context})); log('instructions_loaded',sid); return
         if action=='start':
             if state.get('active'): finish_ai(state)
             match=re.search(r'\b[A-Z][A-Z0-9_]+-\d+\b',d.get('prompt') or '')
-            key=match.group() if match else 'UNASSIGNED-'+uid()[:8].upper()
-            state['active']=dict(activity_id=uid(),task_id=key,task_name=state.get('task_name','') if state.get('task_id')==key else '',project=Path(d.get('cwd') or '.').name,start=t,session_id=sid,ide='VS Code',activity_type='',description='',result='')
+            project=Path(d.get('cwd') or '.').name
+            if match:
+                key=match.group()
+                title=state.get('task_name','') if state.get('task_id')==key else ''
+            else:
+                key='LOCAL-KI-AUFTRAG-'+uid()[:8].upper()
+                title=f'KI-Auftrag: {project}' if project else 'KI-Auftrag'
+            state['active']=dict(activity_id=uid(),task_id=key,task_name=title,project=project,start=t,session_id=sid,ide='VS Code',activity_type='',description='',result='')
             log('activity_started',sid,activity=state['active']['activity_id'])
         elif action in ('stop','end'):
             if state.get('active'): finish_ai(state,t if action=='stop' else None)
@@ -211,7 +222,10 @@ def execute(args):
         if action=='status': print(json.dumps({'active':active or None,'tasks':len(tasks)},ensure_ascii=True)); return
         key=task_key(args.id) if getattr(args,'id',None) else active.get('task_id')
         if action=='create':
-            r=ensure_task(tasks,key,args.title,args.project,args.description,parent=args.parent or ''); put_tasks(tasks); print(json.dumps(r)); return
+            r=ensure_task(tasks,key,args.title,args.project,args.description,parent=args.parent or '')
+            if args.booking_text is not None: r['booking_text']=args.booking_text
+            if args.booking_task is not None: r['booking_task']=args.booking_task
+            put_tasks(tasks); print(json.dumps(r)); return
         if action in ('start','switch','resume'):
             r=ensure_task(tasks,key,getattr(args,'title','') or '',getattr(args,'project','') or '')
             if active and active['task_id']==key and active['activity_type']==args.kind:
@@ -243,6 +257,7 @@ def parser():
     t=sub.add_parser('task').add_subparsers(dest='action',required=True)
     for n in ('list','status'): t.add_parser(n)
     a=t.add_parser('create'); a.add_argument('id'); a.add_argument('--title',required=True); a.add_argument('--project',default=''); a.add_argument('--description',default=''); a.add_argument('--parent',default='')
+    a.add_argument('--booking-text'); a.add_argument('--booking-task')
     for n in ('start','switch','resume'):
         a=t.add_parser(n); a.add_argument('id'); a.add_argument('--kind',choices=KINDS,default='OTHER'); a.add_argument('--description',default=''); a.add_argument('--title',default=''); a.add_argument('--project',default='')
     for n in ('pause','complete'):
